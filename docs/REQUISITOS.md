@@ -20,7 +20,7 @@ Referência: enunciado **Trabalho em grupo.pdf**, disponibilizado pelo solicitan
 | Protótipos de alta fidelidade | Interface executável, imagens e galeria em `prototipos/` | Entregue |
 | Modelo em Context Mapper (CML) | `modelo/maos-em-acao.cml` e validador oficial separado | Entregue |
 | Cenários BDD | `src/test/resources/features/*.feature` | Implementado |
-| Automação com Cucumber | `RunCucumberTest`, `Steps`, relatórios HTML/JSON | Implementado |
+| Automação com Cucumber | `RunCucumberTest`, passos por agregado e relatórios HTML/JSON | Implementado |
 | DDD preliminar, estratégico, tático e operacional | `DOMINIO_E_DDD.md`, domínio e casos de uso | Documentado e aplicado no monólito |
 | Arquitetura limpa | Dependências apontam para dentro; teste ArchUnit | Implementado |
 | Quatro ou mais padrões da lista | Strategy, Observer, Decorator, Iterator, Proxy | Cinco padrões utilizados por fluxos reais |
@@ -30,28 +30,32 @@ Referência: enunciado **Trabalho em grupo.pdf**, disponibilizado pelo solicitan
 
 ## Requisitos funcionais
 
-| ID | Requisito verificável | Caso de uso / evidência de teste |
-|---|---|---|
-| RF01 | Cadastrar voluntário pendente com senha protegida | `Api.register`, `signupValidatesEmailAndPasswordsAndStoresHash`, E2E cadastro |
-| RF02 | Autenticar e encerrar sessão | Spring Security, teste de login e CSRF |
-| RF03 | Aprovar cadastro e avisar voluntário | `Actions.approve`, cenário BDD de aprovação |
-| RF04 | Criar e editar campanha | `createCampaign`, `editCampaign`, E2E campanha |
-| RF05 | Definir necessidade com meta por item | `need`, E2E e publicação BDD |
-| RF06 | Publicar e encerrar respeitando estados | `Campaign.publish/close`, `campanhas.feature` |
-| RF07 | Cadastrar catálogo de itens e unidades | `createItem`, integração |
-| RF08 | Receber doações e manter histórico | `movement`, testes de saldo e ledger |
-| RF09 | Ajustar estoque mediante justificativa | `movement`, `estoque.feature` |
-| RF10 | Criar/editar/cancelar/concluir turno | `createShift/editShift/finishShift`, integração e E2E |
-| RF11 | Inscrever/cancelar/reinscrever voluntário | `enroll/cancelRegistration`, Cucumber e concorrência |
-| RF12 | Impedir sobreposição, duplicidade e lotação | `checkConflict`, teste integração e última vaga |
-| RF13 | Confirmar presença e calcular horas | `attendance`, Cucumber e integração |
-| RF14 | Registrar entrega com baixa atômica | `deliver`, Cucumber, concorrência e E2E |
-| RF15 | Estornar uma entrega uma única vez | `reverse`, Cucumber e E2E |
-| RF16 | Notificar alterações e registrar leitura | `Events`, `NotificationObserver`, E2E e propriedade |
-| RF17 | Salvar/baixar/excluir relatório | `Reports.AccessProxy`, `report/deleteReport`, integração e E2E; totais separados por unidade, estornos excluídos e snapshots preservados |
-| RF18 | Registrar/editar feedback após presença | `feedback`, Cucumber e integração |
-| RF19 | Calcular selos a partir das horas | `VolunteerBadge`, testes de composição |
-| RF20 | Editar nome do próprio perfil | `updateProfile`, API `/profile` |
+| ID | Requisito verificável | Regras verificadas no Cucumber | Cenários |
+|---|---|---|---|
+| RF01 | Cadastrar voluntário pendente com senha protegida | E-mail normalizado e único, cadastro pendente, formato dos dados, limites da senha e credencial armazenada com hash | [pessoas.feature](../src/test/resources/features/pessoas.feature) |
+| RF02 | Autenticar e encerrar sessão | Senha correta abre o painel, senha incorreta é recusada e logout encerra a sessão | [pessoas.feature](../src/test/resources/features/pessoas.feature) |
+| RF03 | Aprovar cadastro e avisar voluntário | Permissão da gestão, aprovação única, aviso persistido e inscrição liberada | [pessoas.feature](../src/test/resources/features/pessoas.feature) |
+| RF04 | Criar e editar campanha | Criação em rascunho, autorização da gestão, campos obrigatórios e edição bloqueada após encerrar | [campanhas.feature](../src/test/resources/features/campanhas.feature) |
+| RF05 | Definir necessidade com meta por item | Item cadastrado, meta positiva, substituição da meta e bloqueio após encerrar | [campanhas.feature](../src/test/resources/features/campanhas.feature) |
+| RF06 | Publicar e encerrar respeitando estados | Rascunho com necessidade para publicação e campanha publicada sem turno aberto para encerramento | [campanhas.feature](../src/test/resources/features/campanhas.feature) |
+| RF07 | Cadastrar catálogo de itens e unidades | Campos obrigatórios, nome único sem distinção de caixa e saldo inicial zero | [estoque.feature](../src/test/resources/features/estoque.feature) |
+| RF08 | Receber doações e manter histórico | Origem, autor, instante, quantidade positiva e campanha publicada | [estoque.feature](../src/test/resources/features/estoque.feature) |
+| RF09 | Ajustar estoque mediante justificativa | Mudanças em ambos os sentidos, motivo obrigatório, tipos aceitos e limites de saldo | [estoque.feature](../src/test/resources/features/estoque.feature) |
+| RF10 | Criar, editar, cancelar ou concluir turno | Datas, duração, capacidade, autorização, edição de turno aberto, conclusão após término e cancelamento das inscrições | [voluntariado.feature](../src/test/resources/features/voluntariado.feature) |
+| RF11 | Inscrever, cancelar e reinscrever voluntário | Aprovação, campanha publicada, turno disponível, cancelamento pelo titular ou gestor antes do início e reinscrição no mesmo registro | [voluntariado.feature](../src/test/resources/features/voluntariado.feature) |
+| RF12 | Impedir sobreposição, duplicidade e lotação | Vagas ocupadas por pessoas distintas, duplicidade apesar de vaga livre, conflitos ao se inscrever e ao editar turno, horários consecutivos permitidos | [voluntariado.feature](../src/test/resources/features/voluntariado.feature) |
+| RF13 | Confirmar presença e calcular horas | Gestão informa presença ou ausência uma única vez após conclusão. A duração do turno determina as horas | [voluntariado.feature](../src/test/resources/features/voluntariado.feature) |
+| RF14 | Registrar entrega com baixa atômica | Estoque suficiente, quantidade e destinatário válidos, participação na própria campanha, prioridade, saldo compartilhado e saída ligada à entrega | [distribuicao.feature](../src/test/resources/features/distribuicao.feature) |
+| RF15 | Estornar uma entrega uma única vez | Gestão, motivo, devolução integral, preservação do histórico e estorno após encerramento | [distribuicao.feature](../src/test/resources/features/distribuicao.feature) |
+| RF16 | Notificar alterações e registrar leitura | Eventos de turno e campanha, deduplicação, destinatário e leitura autorizada. A aprovação também gera aviso em [pessoas.feature](../src/test/resources/features/pessoas.feature) | [notificacoes.feature](../src/test/resources/features/notificacoes.feature) |
+| RF17 | Salvar, baixar e excluir relatório | Acesso gerencial, totais por unidade, estornos excluídos, horas, conteúdo salvo e exclusão sem afetar estoque. O teste Playwright verifica o download TXT | [relatorios.feature](../src/test/resources/features/relatorios.feature) |
+| RF18 | Registrar e editar feedback após presença | Presença confirmada, titular ou gestor, nota entre 1 e 5, comentário e uma avaliação por inscrição | [avaliacoes.feature](../src/test/resources/features/avaliacoes.feature) |
+| RF19 | Calcular selos a partir das horas | Selo base sem horas, participação acima de zero e dedicação a partir de 20 horas | [pessoas.feature](../src/test/resources/features/pessoas.feature) |
+| RF20 | Editar nome do próprio perfil | Nome obrigatório, atualização da própria conta e preservação dos outros dados | [pessoas.feature](../src/test/resources/features/pessoas.feature) |
+
+O cenário de privacidade do painel também verifica campanhas e necessidades visíveis, dados do próprio voluntário e a restrição de movimentações e relatórios à gestão. [Cenários de pessoas](../src/test/resources/features/pessoas.feature)
+
+`ConcurrencyTest` verifica a disputa pela última vaga, entregas simultâneas contra o mesmo saldo e rollback após mutação. O relatório `target/cucumber.html` mostra a execução de cada cenário e das linhas de exemplos.
 
 ## Requisitos não funcionais
 

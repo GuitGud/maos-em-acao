@@ -1,6 +1,8 @@
 package br.org.maosemacao.infrastructure;
-import br.org.maosemacao.application.Store;
-import br.org.maosemacao.domain.Volunteer;
+import br.org.maosemacao.domain.Rule;
+import br.org.maosemacao.domain.voluntariado.pessoas.Volunteer;
+import br.org.maosemacao.domain.voluntariado.pessoas.VolunteerRepository;
+import java.nio.charset.StandardCharsets;
 import org.springframework.context.annotation.*;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.*;
@@ -10,10 +12,25 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.*;
 @Configuration
 public class Security {
-    @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
-    @Bean UserDetailsService users(Store store) {
+    @Bean PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder() {
+            private boolean fitsBCrypt(CharSequence password) {
+                return password != null && password.toString().getBytes(StandardCharsets.UTF_8).length <= 72;
+            }
+
+            @Override public String encode(CharSequence rawPassword) {
+                Rule.require(fitsBCrypt(rawPassword), "A senha deve ocupar até 72 bytes em UTF-8.");
+                return super.encode(rawPassword);
+            }
+
+            @Override public boolean matches(CharSequence rawPassword, String encodedPassword) {
+                return fitsBCrypt(rawPassword) && super.matches(rawPassword, encodedPassword);
+            }
+        };
+    }
+    @Bean UserDetailsService users(VolunteerRepository people) {
         return email -> {
-            Volunteer v=store.all(Volunteer.class).stream().filter(u->u.email().equalsIgnoreCase(email)).findFirst().orElseThrow(()->new UsernameNotFoundException("Credenciais inválidas"));
+            Volunteer v=people.volunteers().stream().filter(u->u.email().equalsIgnoreCase(email)).findFirst().orElseThrow(()->new UsernameNotFoundException("Credenciais inválidas"));
             return User.withUsername(v.email()).password(v.passwordHash()).roles(v.role()).build();
         };
     }

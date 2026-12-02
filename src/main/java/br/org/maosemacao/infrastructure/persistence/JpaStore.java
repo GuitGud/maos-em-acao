@@ -1,11 +1,31 @@
 package br.org.maosemacao.infrastructure.persistence;
-import br.org.maosemacao.domain.*;
 import br.org.maosemacao.application.Store;
+import br.org.maosemacao.domain.Rule;
+import br.org.maosemacao.domain.campanhas.gestaocampanha.Campaign;
+import br.org.maosemacao.domain.campanhas.gestaocampanha.CampaignRepository;
+import br.org.maosemacao.domain.campanhas.gestaocampanha.Need;
+import br.org.maosemacao.domain.comunicacao.caixaentrada.Notification;
+import br.org.maosemacao.domain.comunicacao.caixaentrada.NotificationRepository;
+import br.org.maosemacao.domain.distribuicao.entregas.Delivery;
+import br.org.maosemacao.domain.distribuicao.entregas.DeliveryRepository;
+import br.org.maosemacao.domain.distribuicao.prestacaocontas.Report;
+import br.org.maosemacao.domain.distribuicao.prestacaocontas.ReportRepository;
+import br.org.maosemacao.domain.estoque.inventario.Item;
+import br.org.maosemacao.domain.estoque.inventario.ItemRepository;
+import br.org.maosemacao.domain.estoque.inventario.Movement;
+import br.org.maosemacao.domain.voluntariado.agenda.Registration;
+import br.org.maosemacao.domain.voluntariado.agenda.Shift;
+import br.org.maosemacao.domain.voluntariado.agenda.ShiftRepository;
+import br.org.maosemacao.domain.voluntariado.avaliacoes.Feedback;
+import br.org.maosemacao.domain.voluntariado.avaliacoes.FeedbackRepository;
+import br.org.maosemacao.domain.voluntariado.pessoas.Volunteer;
+import br.org.maosemacao.domain.voluntariado.pessoas.VolunteerRepository;
 import jakarta.persistence.*;
 import org.springframework.stereotype.Repository;
 import java.util.*;
 @Repository
-public class JpaStore implements Store {
+public class JpaStore implements Store, CampaignRepository, ItemRepository, VolunteerRepository,
+        ShiftRepository, FeedbackRepository, DeliveryRepository, NotificationRepository, ReportRepository {
     @PersistenceContext private EntityManager em;
     private Class<?> rowClass(Class<?> type) {
         if (type == Campaign.class) return CampaignRow.class;
@@ -174,4 +194,44 @@ public class JpaStore implements Store {
         throw new IllegalArgumentException("Tipo desconhecido");
     }
     public <T> void delete(Class<T> type, long id) { em.remove(em.getReference(rowClass(type),id)); }
+
+    @Override public Campaign lockCampaign(long id) { return lock(Campaign.class, id); }
+    @Override public Campaign saveCampaign(Campaign campaign) { return save(campaign); }
+    @Override public List<Need> needs() { return all(Need.class); }
+    @Override public Need saveNeed(Need need) { return save(need); }
+
+    @Override public Item getItem(long id) { return get(Item.class, id); }
+    @Override public Item lockItem(long id) { return lock(Item.class, id); }
+    @Override public List<Item> items() { return all(Item.class); }
+    @Override public Item saveItem(Item item) { return save(item); }
+    @Override public List<Movement> movements() { return all(Movement.class); }
+    @Override public Movement saveMovement(Movement movement) { return save(movement); }
+
+    @Override public Volunteer lockVolunteer(long id) { return lock(Volunteer.class, id); }
+    @Override public List<Volunteer> volunteers() { return all(Volunteer.class); }
+    @Override public Volunteer saveVolunteer(Volunteer volunteer) { return save(volunteer); }
+
+    @Override public Shift getShift(long id) { return get(Shift.class, id); }
+    @Override public Shift lockShift(long id) { return lock(Shift.class, id); }
+    @Override public List<Shift> shifts() { return all(Shift.class); }
+    @Override public Shift saveShift(Shift shift) { return save(shift); }
+    @Override public Registration getRegistration(long id) { return get(Registration.class, id); }
+    @Override public Registration lockRegistration(long id) { return lock(Registration.class, id); }
+    @Override public List<Registration> registrations() { return all(Registration.class); }
+    @Override public Registration saveRegistration(Registration registration) { return save(registration); }
+
+    @Override public List<Feedback> feedback() { return all(Feedback.class); }
+    @Override public Feedback saveFeedback(Feedback feedback) { return save(feedback); }
+
+    @Override public Delivery getDelivery(long id) { return get(Delivery.class, id); }
+    @Override public Delivery lockDelivery(long id) { return lock(Delivery.class, id); }
+    @Override public List<Delivery> deliveries() { return all(Delivery.class); }
+    @Override public Delivery saveDelivery(Delivery delivery) { return save(delivery); }
+
+    @Override public Notification lockNotification(long id) { return lock(Notification.class, id); }
+    @Override public Notification saveNotification(Notification notification) { return save(notification); }
+
+    @Override public Report getReport(long id) { return get(Report.class, id); }
+    @Override public Report saveReport(Report report) { return save(report); }
+    @Override public void deleteReport(long id) { delete(Report.class, id); }
 }

@@ -1,6 +1,15 @@
 package br.org.maosemacao;
-import br.org.maosemacao.domain.*;
-import br.org.maosemacao.application.*;
+import br.org.maosemacao.domain.Rule;
+import br.org.maosemacao.domain.campanhas.gestaocampanha.Campaign;
+import br.org.maosemacao.domain.distribuicao.entregas.Delivery;
+import br.org.maosemacao.domain.distribuicao.entregas.DeliveryBook;
+import br.org.maosemacao.domain.distribuicao.entregas.PriorityStrategy;
+import br.org.maosemacao.domain.distribuicao.prestacaocontas.Reports;
+import br.org.maosemacao.domain.estoque.inventario.Item;
+import br.org.maosemacao.domain.event.Events;
+import br.org.maosemacao.domain.voluntariado.agenda.Shift;
+import br.org.maosemacao.domain.voluntariado.pessoas.Volunteer;
+import br.org.maosemacao.domain.voluntariado.pessoas.VolunteerBadge;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 import java.time.*;
@@ -27,6 +36,14 @@ class DomainTest {
         assertThatThrownBy(()->Shift.validate(now.plusDays(1),now.plusDays(1),1,now)).isInstanceOf(Rule.class);
         assertThatThrownBy(()->Shift.validate(now.plusDays(1),now.plusDays(3),1,now)).isInstanceOf(Rule.class);
         assertThatThrownBy(()->Shift.validate(now.plusDays(1),now.plusDays(1).plusHours(2),0,now)).isInstanceOf(Rule.class);
+    }
+    @Test void shiftDurationCannotExceedTwentyFourHoursEvenByOneMinute() {
+        LocalDateTime now = LocalDateTime.of(2030, 1, 1, 12, 0);
+        LocalDateTime start = now.plusDays(1);
+        Shift.validate(start, start.plusHours(24), 1, now);
+        assertThatThrownBy(() -> Shift.validate(start, start.plusHours(24).plusMinutes(1), 1, now))
+                .isInstanceOf(Rule.class)
+                .hasMessageContaining("24 horas");
     }
     @Test void strategiesChangeTheRanking() {
         assertThat(PriorityStrategy.named("VULNERABILIDADE").score(5,1)).isGreaterThan(PriorityStrategy.named("VULNERABILIDADE").score(1,8));

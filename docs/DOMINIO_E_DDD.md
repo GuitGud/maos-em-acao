@@ -49,7 +49,18 @@ Eventos levantados na análise: campanha publicada/encerrada, necessidade altera
 
 Campanhas fornece a disponibilidade da ação para Voluntariado, Estoque e Distribuição. Voluntariado fornece elegibilidade e horas. Estoque fornece a operação atômica de saldo à Distribuição. Campanhas e Voluntariado publicam mudanças consumidas pela Comunicação.
 
-O [CML](modelo/maos-em-acao.cml) modela essas relações. São **contextos lógicos dentro de um único processo e banco**, não microserviços independentes. O código está organizado por camadas; `Actions` reúne a orquestração dos contextos. Não há alegação de isolamento físico por módulo. Uma evolução possível é extrair serviços de aplicação por contexto sem alterar a direção das dependências.
+O CML modela cinco contextos lógicos em um único processo e banco. Os pacotes sob `br.org.maosemacao.domain` seguem os agregados do modelo. [Context Mapper do Mãos em Ação](modelo/maos-em-acao.cml)
+
+| Contexto e agregado | Pacote de domínio | Raiz | Serviço | Interface |
+|---|---|---|---|---|
+| Campanhas · Gestão da campanha | `campanhas.gestaocampanha` | `Campaign` | `CampaignService` | `CampaignRepository` |
+| Voluntariado · Pessoas | `voluntariado.pessoas` | `Volunteer` | `VolunteerService` | `VolunteerRepository` |
+| Voluntariado · Agenda | `voluntariado.agenda` | `Shift` | `ShiftService` | `ShiftRepository` |
+| Voluntariado · Avaliações | `voluntariado.avaliacoes` | `Feedback` | `FeedbackService` | `FeedbackRepository` |
+| Estoque · Inventário | `estoque.inventario` | `Item` | `ItemService` | `ItemRepository` |
+| Distribuição · Entregas | `distribuicao.entregas` | `Delivery` | `DeliveryService` | `DeliveryRepository` |
+| Distribuição · Prestação de contas | `distribuicao.prestacaocontas` | `Report` | `ReportService` | `ReportRepository` |
+| Comunicação · Caixa de entrada | `comunicacao.caixaentrada` | `Notification` | `NotificationService` | `NotificationRepository` |
 
 ## Nível tático: modelo e invariantes
 
@@ -60,13 +71,13 @@ O [CML](modelo/maos-em-acao.cml) modela essas relações. São **contextos lógi
 - **Entrega** preserva destinatário, quantidade, prioridade, autor e instante. Estorno altera seu estado e cria movimento inverso, em uma transação.
 - **Relatório, avaliação e notificação** têm identidade própria e regras de acesso específicas.
 
-Entidades de domínio são records Java imutáveis com identidade. Métodos de agregados retornam novos estados, que o adaptador persiste. `LocalDateTime` e quantidades inteiras representam valores; a moeda não faz parte do domínio. `PriorityStrategy` é serviço de domínio; `Store` é porta de repositório; `Events.Change` é evento de aplicação observado pela Comunicação.
+Entidades de domínio são records Java imutáveis com identidade. Métodos de agregados retornam novos estados, que o adaptador persiste. `LocalDateTime` e quantidades inteiras representam valores; a moeda não faz parte do domínio. `PriorityStrategy` calcula a prioridade da entrega. `Events.Change` representa a alteração observada por `NotificationService`.
 
 Não usamos JPA nos records de domínio. `JpaStore` transforma explicitamente records em entidades `*Row`; essas entidades possuem `@Version` e campos relacionais. Relações por ID são reforçadas com chaves estrangeiras nas migrações.
 
 ## Nível operacional: aplicação e execução
 
-Cada comando HTTP passa por autenticação e CSRF, inicia uma transação, obtém o ator pelo principal autenticado, executa o caso de uso, aplica locks quando necessário, grava mudanças e retorna DTO/estado seguro. Falhas de regra são 422, falta de autorização é 403 e concorrência/constraint é 409. Os testes exercitam o mesmo `Actions` da aplicação.
+Cada comando HTTP passa por autenticação e CSRF, inicia uma transação, obtém o ator pelo principal autenticado, executa o caso de uso, aplica locks quando necessário, grava mudanças e retorna DTO/estado seguro. Falhas de regra são 422, falta de autorização é 403 e concorrência/constraint é 409. Os cenários Cucumber exercitam os serviços dos agregados e, para sessão e contrato HTTP, o adaptador web.
 
 O Observer é síncrono e grava notificações na transação original. Assim, não há aviso de alteração que falhou no commit. Não há broker, consistência eventual ou outbox nesta escala. Os relatórios agregam o estado em uma transação; o snapshot salvo pode ser baixado sem recalcular.
 
@@ -91,4 +102,4 @@ stateDiagram-v2
     INSCRITO --> AUSENTE: gestor confirma ausência
 ```
 
-O cadastro/inscrição é validado no serviço de aplicação porque depende de mais de uma raiz. `Campaign`, `Item` e `Shift` também protegem suas regras locais no domínio. Essa combinação evita colocar decisões de negócio em controllers ou entidades de persistência.
+`ShiftService` verifica a inscrição porque ela depende da campanha, do turno e do voluntário. `Campaign`, `Item` e `Shift` protegem as regras que podem validar com o estado da própria entidade.

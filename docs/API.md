@@ -16,7 +16,7 @@ Cadastro não requer sessão, mas requer CSRF. Cookies e CSRF devem vir da mesma
 
 | Método e rota | Corpo JSON | Permissão / resposta |
 |---|---|---|
-| POST `/register` | `name`, `email`, `password` (12–64 caracteres) | Público; pessoa pendente (sem hash) |
+| POST `/register` | `name`, `email`, `password` (12–64 caracteres e até 72 bytes em UTF-8) | Público; pessoa pendente (sem hash) |
 | GET `/state` | — | Autenticado; painel filtrado por papel/proprietário |
 | PUT `/profile` | `name` | Próprio perfil |
 | POST `/volunteers/{id}/approve` | — | Gestor; pessoa aprovada |
@@ -33,7 +33,7 @@ Cadastro não requer sessão, mas requer CSRF. Cookies e CSRF devem vir da mesma
 | POST `/shifts/{id}/finish` | — | Gestor; após término |
 | POST `/shifts/{id}/enroll` | — | Próprio usuário aprovado |
 | POST `/registrations/{id}/cancel` | — | Proprietário ou gestor; antes do início |
-| POST `/registrations/{id}/attendance` | `attended`: boolean | Gestor; presença ou ausência |
+| POST `/registrations/{id}/attendance` | `attended` (boolean obrigatório) | Gestor; presença ou ausência |
 | POST `/deliveries` | `campaignId`, `itemId`, `quantity`, `beneficiary`, `vulnerability`, `members`, `strategy` | Gestor ou participante aprovado da campanha |
 | POST `/deliveries/{id}/reverse` | `reason` | Gestor; estorno integral |
 | POST `/notifications/{id}/read` | — | Destinatário ou gestor |

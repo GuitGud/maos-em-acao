@@ -3,27 +3,24 @@
 ## Arquitetura limpa
 
 ```mermaid
-flowchart LR
-    UI[Angular / navegador] --> HTTP[web.Api / DTOs / transações]
-    HTTP --> USE[application.Actions / casos de uso]
-    USE --> DOMAIN[domain / entidades e regras]
-    USE --> PORT[application.Store / porta]
-    JPA[infrastructure.persistence.JpaStore] -. implementa .-> PORT
-    JPA --> ROW[Entidades JPA *Row]
-    ROW --> DB[(H2 ou PostgreSQL)]
-    CONFIG[infrastructure / configuração e segurança] --> USE
+flowchart TD
+    HTTP["API e transações HTTP"] --> SERVICE["Serviços dos agregados"]
+    SERVICE --> ENTITY["Entidades e regras de domínio"]
+    SERVICE --> PORT["Interfaces de repositório"]
+    JPA["Adaptador JpaStore"] -. implementa .-> PORT
+    JPA --> DB["Entidades JPA e banco"]
 ```
 
-`domain` só depende do JDK. `application` depende do domínio e suas próprias portas, sem Spring, HTTP ou JPA. `web` é adaptador de entrada e inicia as transações. `infrastructure` configura os casos de uso e implementa persistência/autenticação. O teste ArchUnit impede que domínio/aplicação dependam de frameworks e que controllers dependam do adaptador JPA concreto.
+Cada agregado reúne a entidade raiz, o serviço com suas operações e a interface de repositório no mesmo pacote. O projeto segue a organização do agregado de autor do exemplo do professor. [Exemplo no repositório SGB](https://github.com/profsauloaraujo/sgb-2025-01/tree/main/dominio-acervo/src/main/java/dev/sauloaraujo/sgb/dominio/acervo/autor)
 
-O projeto é um monólito com contextos lógicos, camada de aplicação compartilhada e um único banco. `Actions` centraliza a orquestração para tornar explícitas as transações entre estoque e distribuição. `Store` é uma porta genérica tipada usada pelos casos de uso; `JpaStore` possui mapeamentos explícitos, sem serializar objetos de negócio em uma coluna JSON. Em uma evolução maior, a porta pode ser subdividida por agregado, com consultas paginadas específicas.
+O módulo Java usa `JpaStore` para implementar as interfaces dos agregados e mapear os records para entidades JPA. A porta genérica `Store` atende à consulta do painel e oferece acesso comum às tabelas nos testes. A API usa os serviços dos agregados para executar cada operação dentro de uma transação, inclusive quando uma entrega altera o saldo e registra o histórico de estoque. O teste ArchUnit verifica a direção das dependências entre domínio, aplicação e adaptadores.
 
 ## Padrões exigidos no enunciado
 
 | Padrão | Classes | Uso real | Teste |
 |---|---|---|---|
-| Strategy | `PriorityStrategy`, `Vulnerability`, `FamilySize` | `Actions.deliver` seleciona regra solicitada na UI e grava pontuação da entrega | `strategiesChangeTheRanking`, entregas na integração |
-| Observer | `Events.Observer`, `NotificationObserver` | Mudanças de campanha/turno/aprovação geram mensagens persistentes na transação | `observerBroadcastsToAllSubscribers`, BDD e E2E de aviso |
+| Strategy | `PriorityStrategy`, `Vulnerability`, `FamilySize` | `DeliveryService.deliver` seleciona regra solicitada na UI e grava pontuação da entrega | `strategiesChangeTheRanking`, entregas na integração |
+| Observer | `Events.Observer`, `NotificationService` | Mudanças de campanha/turno/aprovação geram mensagens persistentes na transação | `observerBroadcastsToAllSubscribers`, BDD e E2E de aviso |
 | Decorator | `VolunteerBadge.Basic`, `.Participation`, `.Dedication` | `Api.person` compõe reconhecimento com base em horas confirmadas | `decoratorsComposeWithoutChangingBase` |
 | Iterator | `DeliveryBook` | `Reports.Summary` percorre snapshot de entregas para contar apenas as válidas | `iteratorIsIndependentImmutableAndThrowsAtEnd`, relatórios |
 | Proxy | `Reports.AccessProxy` | Verifica papel antes de delegar geração ao relatório real | `proxyDoesNotInvokeTargetForVolunteers`, BDD de acesso |
@@ -32,7 +29,7 @@ O Iterator é implementado explicitamente, com estado independente e contrato de
 
 ## Consistência e concorrência
 
-Comandos do controller são `@Transactional`; a aplicação não conhece a anotação. Locks pessimistas em campanha, turno, voluntário, item e entrega protegem estados concorrentes. Há também `@Version`, chaves estrangeiras, unicidade e checks no schema.
+O controller inicia as transações com `@Transactional`. Locks pessimistas em campanha, turno, voluntário, item e entrega protegem estados concorrentes. Há também `@Version`, chaves estrangeiras, unicidade e checks no schema.
 
 A ordem habitual é campanha → turno → voluntários por ID, ou campanha → entrega → item. O lock de voluntário coordena inscrição e mudança de agenda. Um cancelamento só bloqueia seu turno; não tenta adquirir campanha depois. A escolha serializa alterações da mesma campanha, adequada ao volume acadêmico, com custo de concorrência reduzida. `ConcurrencyTest` prova que a última vaga não é duplicada e que duas entregas não gastam o mesmo saldo. Também prova rollback de saldo e histórico quando uma exceção ocorre após a mutação.
 
