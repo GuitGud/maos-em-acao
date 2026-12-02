@@ -40,7 +40,3 @@ O desenvolvimento foi conduzido de forma incremental em 11 etapas documentadas n
 | **Etapa 10** | Revisão final | Solicitou verificação geral antes da entrega do trabalho, e correção de estrutura com base no exemplo do professor| Entregou um checklist final cobrindo requisitos funcionais, DDD/BDD, os 5 padrões de projeto, qualidade de código/testes e rastreabilidade da divisão do grupo no Git. |
 
 ---
-
-## Rastreabilidade e responsabilidade autoral
-
-Todo código-fonte, modelagem, documentação e suíte de testes presentes neste repositório foram escritos, revisados e validados pelos integrantes do grupo, assumindo total responsabilidade técnica sobre o funcionamento do sistema e o domínio de suas decisões arquiteturais. Para consulta detalhada de cada interação, consulte [log-de-interacao.md](log-de-interacao.md).
