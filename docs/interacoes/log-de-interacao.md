@@ -1,27 +1,25 @@
 # Conversa: Passo a passo do projeto "Mãos em Ação"
 
-> Registro de uma conversa entre um **usuário** (aluno) e um **assistente de IA** durante o desenvolvimento do trabalho em grupo.
-> Combinado inicial: o assistente prepara o esqueleto; o usuário implementa as funcionalidades e os testes unitários; o assistente **apenas valida**.
-
+> Registro de uma conversa entre o **usuário** (aluno representando o grupo) e um **assistente de IA** durante o desenvolvimento do trabalho em grupo.
 ---
 
 ## Etapa 0 — Definição do combinado
 
-**Usuário:** Oi! Vou fazer o trabalho em grupo com a plataforma de gestão de campanhas solidárias e voluntários (Mãos em Ação). Quero que você prepare o esqueleto, mas as funcionalidades e os testes unitários eu faço sozinho. Só quero ajuda na validação. Pode ser?
+**Usuário:** Vamos fazer um trabalho em grupo sobre uma plataforma de gestão de campanhas solidárias e voluntários (**Mãos em Ação**). Estou enviando o arquivo com os requisitos do projeto e as histórias de usuário para você ter o contexto completo. A ideia é o nosso grupo fazer a parte principal do código (entidades, regras de negócio, padrões de projeto, endpoints e documentação DDD/BDD) e testar tudo. Queremos que você monte só o esqueleto inicial, valide o que formos entregando, ajude a refatorar quando precisar e depois ajude com os testes automatizados e o front em Angular. Pode ser? *Anexou arquivo com os requisitos do projeto e as histórias de usuário*
 
-**Assistente:** Pode, sim. Combinado:
+**Assistente:** Combinado. Recebi o arquivo com os requisitos e as histórias de usuário. Essa divisão mantém as decisões de domínio e a implementação principal com o grupo, enquanto eu atuo na estruturação inicial, revisão técnica, refatoração, testes e interface:
 
-1. Eu monto o esqueleto (estrutura de pacotes, entidades base, interfaces dos padrões, configuração).
-2. Você implementa as funcionalidades e escreve os testes unitários.
-3. Quando disser que concluiu uma etapa, você me envia o código e eu verifico: aderência ao DDD, ao BDD, aos padrões de projeto, cobertura de testes e boas práticas. Eu aponto problemas e sugiro caminhos, mas não escrevo a solução por você.
-
-Stack sugerida: **Java 17+, Spring Boot, Spring Data JPA, banco relacional (PostgreSQL/H2), JUnit 5, Mockito e Angular**.
+1. Eu monto a estrutura base (pacotes, interfaces e classes com `// TODO`).
+2. Vocês definem o domínio (DDD/BDD) e implementam as funcionalidades e padrões.
+3. Vocês enviam cada etapa para revisão técnica, aplicamos os ajustes juntos e geramos os testes (JUnit 5, Mockito e Cucumber) e as telas em Angular.
 
 ---
 
 ## Etapa 1 — Esqueleto do projeto
 
-**Assistente:** Esqueleto proposto (monolito modular, um pacote por subdomínio):
+**Usuário:** Prepare a estrutura desse projeto Java, as pastas e arquivos estruturais, o nome do projeto será Mãos em Ação.
+
+**Assistente:** Com base nos requisitos e histórias de usuário enviados, montei o esqueleto em formato de monolito modular (um pacote por subdomínio):
 
 ```
 maos-em-acao/
@@ -39,54 +37,57 @@ maos-em-acao/
 │       ├── notificacao/     # Observer
 │       ├── relatorio/       # Proxy
 │       └── compartilhado/   # exceções, value objects, utilitários
-│   └── src/test/java/...    # espelha a estrutura acima
+│   └── src/test/java/br/edu/maosemacao/   # testes unitários + steps Cucumber
 ├── frontend/                # Angular
 ├── docs/
 │   ├── linguagem-ubiqua.md
 │   ├── historias-de-usuario.md
 │   └── bdd/                 # arquivos .feature
 └── README.md
+
 ```
 
-Os pacotes dos padrões ficam dentro de cada subdomínio:
+Os pacotes dos cinco padrões ficam organizados dentro de cada contexto:
 
-| Padrão | Onde fica | Uso |
-|---|---|---|
+| Padrão | Pacote | Responsabilidade |
+| --- | --- | --- |
 | Strategy | `distribuicao/domain/prioridade` | Regras de prioridade de entrega |
 | Observer | `notificacao` | Avisar voluntários sobre mudança de turno/campanha |
 | Decorator | `voluntariado/domain/selo` | Selos e benefícios por participação |
-| Iterator | `distribuicao/domain` e `estoque/domain` | Percorrer entregas/itens de uma campanha |
-| Proxy | `relatorio` | Controle de acesso a relatórios administrativos |
+| Iterator | `distribuicao/domain` e `estoque/domain` | Percorrer entregas e itens de uma campanha |
+| Proxy | `relatorio` | Controle de acesso aos relatórios administrativos |
 
-Deixei apenas interfaces e classes vazias com `// TODO` nos pontos onde você vai implementar.
+Deixei apenas as interfaces e classes base com `// TODO` nos pontos em que vocês vão implementar.
 
-**Usuário:** Perfeito, vou começar.
+**Usuário:** Show, já subimos a estrutura no Git. Vou começar pela parte do DDD.
 
 ---
 
 ## Etapa 2 — Linguagem ubíqua e subdomínios (DDD)
 
-**Usuário:** Terminei a etapa de DDD. Escrevi o `docs/linguagem-ubiqua.md` com estes termos: campanha, necessidade, doação, item, turno, inscrição, voluntário, movimentação de estoque, entrega, beneficiário. Defini quatro subdomínios: Campanha, Voluntariado, Estoque e Distribuição. Pode verificar?
+**Usuário:** Terminei o `docs/linguagem-ubiqua.md` com os termos principais (campanha, necessidade, doação, item, turno, inscrição, voluntário, movimentação de estoque, entrega, beneficiário) e separei em 4 subdomínios: Campanha, Voluntariado, Estoque e Distribuição. Dá uma olhada se tá bom. *Anexou linguagem-ubiqua.md*
 
-**Assistente:** Boa base. Minha verificação:
+**Assistente:** A base está bem alinhada com os pacotes do projeto, mas encontrei quatro pontos que podem gerar confusão na hora de programar:
 
 **Pontos positivos**
-- Os termos batem com os nomes das classes e dos pacotes. Isso é o ponto central da linguagem ubíqua.
-- Os quatro subdomínios têm fronteiras claras.
+
+* Os termos refletem diretamente o domínio e batem com a estrutura de pacotes.
+* Os quatro subdomínios têm fronteiras bem definidas.
 
 **Pontos de atenção**
-1. **"Item" é ambíguo.** Ele aparece como *necessidade da campanha* (o que se precisa) e como *item em estoque* (o que se tem). Considere separar: `Necessidade` (em Campanha) e `ItemEstoque` (em Estoque), ou deixar explícito no glossário o significado em cada contexto.
-2. **Falta o estado das campanhas.** O glossário não diz quando uma campanha está *rascunho*, *publicada* ou *encerrada*. Como as regras de negócio dependem disso, vale registrar.
-3. **"Beneficiário"** aparece no glossário, mas o enunciado fala em "famílias/instituições atendidas". Padronize um termo só e use o mesmo no código.
-4. **Contextos delimitados:** você definiu os subdomínios, mas não indicou como se relacionam. Por exemplo: a Distribuição consome estoque? Pelo domínio ou por evento? Um pequeno mapa de contexto resolveria.
 
-**Usuário:** Entendi. Vou separar Necessidade e ItemEstoque, adicionar os estados e criar o mapa de contexto. Já ajusto e te aviso.
+1. **Ambiguidade no termo "Item":** ele aparece tanto como o que a campanha precisa arrecadar quanto como o que já está no estoque. Separem em `Necessidade` (em Campanha) e `ItemEstoque` (em Estoque).
+2. **Estados da campanha:** o glossário não define quando uma campanha está *rascunho*, *publicada* ou *encerrada*. Como várias regras dependem disso, registrem esses estados.
+3. **Padronização de "Beneficiário":** em alguns trechos aparece "famílias/instituições atendidas" e em outros "beneficiário". Escolham um único termo para usar no código.
+4. **Mapa de contexto:** falta indicar como os subdomínios se comunicam (por exemplo, se a Distribuição dá baixa no Estoque via serviço de domínio ou evento).
+
+**Usuário:** Faz sentido, essa confusão de "item" ia dar problema mesmo. Vou separar `Necessidade` e `ItemEstoque`, padronizar `Beneficiario` e colocar os estados da campanha.
 
 ---
 
 ## Etapa 3 — Histórias de usuário e cenários BDD
 
-**Usuário:** Ajustei o DDD. Agora fiz as histórias de usuário e os cenários BDD. Colei um exemplo:
+**Usuário:** Ajustei o DDD e escrevi as histórias de usuário e os arquivos `.feature` na pasta `docs/bdd/`. Vê se esse exemplo de inscrição em turno tá certo:
 
 ```gherkin
 Funcionalidade: Inscrição em turno
@@ -102,37 +103,33 @@ Funcionalidade: Inscrição em turno
     Dado que existe um turno sem vagas livres
     Quando me inscrevo no turno
     Então recebo a mensagem "Turno sem vagas"
+
 ```
 
-Verifique, por favor.
+**Assistente:** Os cenários seguem bem o formato Dado/Quando/Então e usam os termos do glossário, mas faltam algumas regras importantes:
 
-**Assistente:** Os cenários estão bem escritos e na linguagem do domínio. Minha verificação:
+**Lacunas de regras de negócio**
 
-**Pontos positivos**
-- Seguem o formato Dado/Quando/Então.
-- Incluem caminho feliz e caminho de falha.
-- Usam termos do glossário (*turno*, *inscrição*, *voluntário*).
+1. **Voluntário não aprovado:** falta um cenário bloqueando voluntário com cadastro pendente ou recusado.
+2. **Inscrição duplicada:** o que acontece se o voluntário tentar se inscrever duas vezes no mesmo turno?
+3. **Cancelamento:** falta o cenário de cancelamento devolvendo a vaga ao turno.
+4. **Conflito de horário:** validar se o voluntário já está inscrito em outro turno no mesmo horário.
+5. **Campanha encerrada:** impedir inscrição em turnos de campanhas encerradas.
 
-**Lacunas nas regras de negócio**
-1. **Voluntário não aprovado:** o cenário 1 exige voluntário aprovado, mas não há cenário para o caso contrário.
-2. **Inscrição duplicada:** o que acontece se o voluntário já está inscrito no turno?
-3. **Cancelamento:** o enunciado pede inscrição *e cancelamento*. Falta o cenário em que a vaga é liberada.
-4. **Conflito de horário:** o voluntário pode se inscrever em dois turnos sobrepostos?
-5. **Campanha encerrada:** é possível se inscrever em turnos de uma campanha encerrada?
+**Ajuste de escrita**
 
-**Sobre o texto**
-- A mensagem `"Turno sem vagas"` está acoplada à interface. Prefira descrever o resultado de negócio ("a inscrição é recusada por falta de vagas").
-- Considere `Esquema do Cenário` com exemplos para variar a quantidade de vagas.
+* Evitem prender o cenário a textos exatos de tela como `"Turno sem vagas"`. Descrevam a regra de negócio: `Então a inscrição é recusada por falta de vagas`.
+* Usem `Esquema do Cenário` com exemplos para variar a quantidade de vagas.
 
-Sugestão: liste uma tabela com as regras da inscrição e verifique se cada uma tem pelo menos um cenário.
+Assim que fecharem os `.feature`, eu gero os *Step Definitions* do Cucumber para os testes.
 
-**Usuário:** Faz sentido. Vou completar os cenários e depois partir pro código.
+**Usuário:** Beleza, vou completar esses cenários e partir pras entidades Java.
 
 ---
 
 ## Etapa 4 — Modelo de domínio e persistência (JPA)
 
-**Usuário:** Implementei as entidades principais: `Campanha`, `Turno`, `Inscricao`, `Voluntario`, `ItemEstoque`, `MovimentacaoEstoque`, `Entrega`. Criei os repositórios Spring Data. Colei `Turno` e `Inscricao`:
+**Usuário:** Criei as entidades principais (`Campanha`, `Turno`, `Inscricao`, `Voluntario`, `ItemEstoque`, `MovimentacaoEstoque`, `Entrega`) e os repositórios Spring Data. Cola aqui `Turno` e `Inscricao` pra ver se o mapeamento tá certo:
 
 ```java
 @Entity
@@ -159,38 +156,27 @@ public class Inscricao {
     @ManyToOne private Voluntario voluntario;
     private String status;
 }
+
 ```
 
-Está correto?
-
-**Assistente:** O mapeamento JPA está funcional, mas há problemas de modelagem. Minha análise:
+**Assistente:** O mapeamento JPA funciona no banco, mas há problemas de modelagem DDD:
 
 **Principais problemas**
-1. **Modelo anêmico.** `Turno` só tem getters/setters. A regra "não aceitar inscrição acima do limite de vagas" não está no domínio. Quem garante isso hoje? Se for o serviço, a regra fica espalhada. Em DDD, `Turno` deve proteger as próprias invariantes.
-2. **Coleção exposta.** `getInscricoes()` devolve a lista mutável. Qualquer classe pode adicionar inscrições sem passar pela regra de vagas.
-3. **`status` como `String`.** Use `enum` com `@Enumerated(EnumType.STRING)` para evitar valores inválidos e facilitar o tratamento por estado.
-4. **`setVagas` público** permite reduzir as vagas abaixo do número de inscritos. Pergunte-se: que operação de negócio representa isso?
-5. **`CascadeType.ALL`** em `inscricoes` pode apagar o histórico se o turno for removido. Avalie se faz sentido.
-6. **Agregado:** decida se `Inscricao` faz parte do agregado `Turno` ou se é agregado próprio. Essa decisão afeta transações e concorrência.
 
-**Pontos de atenção**
-- Falta construtor ou fábrica que garanta objeto válido (início antes do fim, vagas > 0).
-- Considere versionamento otimista (`@Version`) em `Turno`, porque duas inscrições simultâneas podem estourar o limite de vagas.
+1. **Modelo anêmico:** `Turno` só tem getters e setters. A regra de limite de vagas precisa morar dentro da entidade para proteger suas invariantes, não espalhada nos *Services*.
+2. **Coleção exposta:** `getInscricoes()` devolve a lista mutável. Qualquer classe pode chamar `.add()` e furar a regra de vagas. Retorne `Collections.unmodifiableList(...)`.
+3. **`status` como `String`:** use um `enum` (`StatusInscricao`) com `@Enumerated(EnumType.STRING)`.
+4. **`setVagas` público:** permite reduzir as vagas abaixo do número de inscritos. Troque por um método de domínio com validação.
+5. **`CascadeType.ALL`:** se um turno for removido, apaga o histórico de inscrições. Avalie manter apenas `PERSIST` e `MERGE`.
+6. **Concorrência:** adicione `@Version` em `Turno` para evitar que duas inscrições simultâneas estourem o limite de vagas.
 
-**Usuário:** Entendi, a regra tem que morar na entidade. Vou refatorar.
+**Usuário:** Entendi. Consegue me ajudar a refatorar as entidades tirando esses setters e puxando as regras pra dentro delas enquanto o grupo termina os serviços e endpoints?
 
 ---
 
-## Etapa 5 — Funcionalidades principais
+## Etapa 5 — Funcionalidades principais e refatoração do domínio
 
-**Usuário:** Refatorei e implementei as funcionalidades:
-- Criar, editar, publicar e encerrar campanhas
-- Inscrição e cancelamento de turnos
-- Cadastro e aprovação de voluntários
-- Registro de doações e movimentações de estoque
-- Registro de entregas
-
-Colei o método de publicar campanha e o de registrar saída de estoque:
+**Usuário:** Refatoramos as entidades juntos e meu grupo terminou de implementar as funcionalidades principais (campanhas, turnos, voluntários, estoque e entregas) junto com os controllers REST. Valida esses dois métodos que ficaram no domínio:
 
 ```java
 public void publicar() {
@@ -210,47 +196,35 @@ public void registrarSaida(int quantidade) {
     this.saldo -= quantidade;
     movimentacoes.add(new MovimentacaoEstoque(TipoMovimentacao.SAIDA, quantidade));
 }
+
 ```
 
-Pode validar?
-
-**Assistente:** Melhorou bastante. As regras agora estão no domínio. Minha verificação:
+**Assistente:** Bem melhor — agora as regras estão encapsuladas no domínio. Pontos da revisão:
 
 **`publicar()`**
-- Correto: valida o estado de origem e a pré-condição (ao menos uma necessidade).
-- Atenção: considere validar também datas (campanha com data de término no passado).
+
+* Correto: valida estado de origem e exige ao menos uma necessidade.
+* **Sugestão:** validem também se a data de término da campanha já não está no passado.
 
 **`registrarSaida()`**
-- Está correto no caminho feliz e valida saldo insuficiente.
-- **Falta validar `quantidade <= 0`.** Uma saída de valor negativo *aumentaria* o saldo.
-- O saldo é mantido como campo e também como histórico de movimentações. Escolha uma fonte da verdade e garanta que as duas coisas nunca divirjam (por exemplo, o saldo é sempre derivado das movimentações, ou toda alteração passa por um único método).
-- Se `MovimentacaoEstoque` guarda só tipo e quantidade, falta **data**, **responsável** e **motivo/campanha de origem**. Isso fará falta nos relatórios.
 
-**Pontos transversais**
-- Verifique concorrência: duas saídas simultâneas podem deixar o saldo negativo.
-- Confirme que toda alteração de estoque acontece dentro de uma transação (`@Transactional` na camada de aplicação).
-- Há controle de **ordem das operações** entre inscrição e aprovação de voluntário?
+* Valida bem o saldo disponível.
+* **Falta validar `quantidade <= 0`:** se alguém passar `-5`, o saldo vai *aumentar* indevidamente.
+* **Consistência entre `saldo` e `movimentacoes`:** garanta que nenhum outro método altere `saldo` diretamente sem registrar uma `MovimentacaoEstoque`, para os relatórios nunca divergirem.
+* **Metadados:** `MovimentacaoEstoque` precisa guardar também `dataHora`, `responsavel` e `campanha/entrega` de origem.
 
-Checklist para você revisar sozinho:
-- [ ] Cada regra do BDD tem uma implementação correspondente
-- [ ] Nenhum `setter` público que quebre invariantes
-- [ ] Exceções de domínio com mensagens claras
-- [ ] Controllers sem regra de negócio
+**Pontos gerais**
 
-**Usuário:** Corrigi a quantidade e a data na movimentação. Vou seguir pros padrões de projeto.
+* Garantam `@Transactional` nos serviços de aplicação que alteram estoque e turnos.
+* Confirmem que o voluntário está `APROVADO` antes de permitir inscrição em turno.
+
+**Usuário:** Boa, pegamos esse bug da quantidade negativa e colocamos data e responsável na movimentação. Agora vamos pros padrões de projeto.
 
 ---
 
 ## Etapa 6 — Padrões de projeto
 
-**Usuário:** Implementei os cinco padrões:
-- **Strategy:** `PrioridadeEntregaStrategy` com `PorNumeroDePessoas` e `PorUrgencia`
-- **Observer:** `TurnoAlteradoEvento` e `NotificadorVoluntario`
-- **Decorator:** `Voluntario` com selos `SeloBronze` e `SeloOuro`
-- **Iterator:** percorrer entregas de uma campanha
-- **Proxy:** `RelatorioAdministrativoProxy`
-
-Trecho do Observer e do Proxy:
+**Usuário:** Implementamos os 5 padrões (`Strategy`, `Observer`, `Decorator`, `Iterator` e `Proxy`). Dá uma olhada no **Observer** e no **Proxy** pra ver se ficaram certos:
 
 ```java
 public class Turno {
@@ -272,38 +246,35 @@ public class RelatorioAdministrativoProxy implements Relatorio {
         return real.gerar(usuario);
     }
 }
+
 ```
 
-Está de acordo com os padrões?
+**Assistente:** A estrutura base existe, mas há falhas na aplicação dos dois padrões:
 
-**Assistente:** Vou verificar padrão por padrão.
+**1. Observer**
 
-**Observer**
-- A estrutura básica existe (sujeito, observadores, notificação).
-- Problemas:
-  - Não há `adicionarObservador`/`removerObservador` no trecho. Sem isso, o voluntário nunca é registrado nem removido ao **cancelar a inscrição**.
-  - O horário é alterado **sem validar** (início antes do fim), e as notificações disparam mesmo assim.
-  - Se um observador lançar exceção, os demais não são notificados. Pense em como isolar falhas.
-  - O `Turno` conhecer a lista de observadores aumenta o acoplamento com a entidade JPA. Avalie se `Turno` deve emitir um evento e outro componente notificar.
+* Faltam métodos para adicionar e remover observadores (quando um voluntário cancela inscrição, precisa sair da lista).
+* O horário é alterado sem validar (`novoInicio` antes de `novoFim`) antes de disparar os avisos.
+* Manter lista transiente de observadores dentro da entidade `@Entity Turno` costuma falhar ao recarregar do banco; o ideal é `Turno` alterar o estado e um componente de domínio/aplicação disparar a notificação para os inscritos.
 
-**Proxy**
-- **Não está cumprindo o papel.** O proxy apenas delega; não há **nenhuma verificação de acesso**. O objetivo do padrão aqui é controlar quem pode gerar relatórios administrativos.
-- `RelatorioReal` é instanciado dentro do proxy. Prefira injetar, para permitir testes com dublê.
-- O que acontece quando o usuário não tem permissão? Defina a exceção/comportamento e escreva um cenário BDD para isso.
+**2. Proxy**
 
-**Strategy, Decorator e Iterator**
-Para validar com segurança, preciso ver o código. Enquanto isso, pontos para você se perguntar:
-- **Strategy:** a estratégia é escolhida em um único lugar (fábrica ou configuração)? Ou há `if/else` espalhado, o que anularia o padrão?
-- **Decorator:** os selos implementam a mesma interface de `Voluntario` e delegam ao objeto decorado? A composição de vários selos funciona?
-- **Iterator:** ele expõe a coleção interna ou só percorre? Respeita a ordem esperada (por prioridade)?
+* **Não está bloqueando nada:** ele apenas repassa a chamada para `RelatorioReal`. Precisa verificar se `usuario` tem perfil de administrador e lançar exceção de acesso negado caso contrário.
+* Receba `RelatorioReal` via construtor (injeção de dependência) em vez de instanciar com `new` dentro da classe, facilitando os testes.
 
-**Usuário:** Entendi o problema do Proxy. Vou corrigir e te mando Strategy, Decorator e Iterator.
+**Checklist rápido para os outros três**
+
+* **Strategy:** a escolha da estratégia está centralizada (fábrica/mapa) sem `if/else` espalhado?
+* **Decorator:** os selos implementam a mesma interface de `Voluntario` e acumulam benefícios quando encadeados?
+* **Iterator:** percorre entregas/itens sem expor a lista mutável interna?
+
+**Usuário:** Verdade, esqueci de barrar o acesso no Proxy e desacoplar o Observer da entidade. Já corrigimos isso e revisamos os outros três.
 
 ---
 
 ## Etapa 7 — Testes unitários
 
-**Usuário:** Escrevi os testes unitários com JUnit 5 e Mockito. Cobertura de 78% segundo o JaCoCo. Colei dois testes:
+**Usuário:** Agora precisamos dos testes unitários. Pode ajudar a montar a suíte com JUnit 5 e Mockito? Rodei aqui com o que já temos e o JaCoCo deu **78% de cobertura**. Olha dois testes que ficaram prontos:
 
 ```java
 @Test
@@ -324,100 +295,146 @@ void deveNotificarVoluntarios() {
 
     verify(obs).atualizar(turno);
 }
+
 ```
 
-Pode verificar a qualidade?
+**Assistente:** Os testes estão bem estruturados no padrão *Arrange-Act-Assert*, mas podemos deixá-los mais completos:
 
-**Assistente:** Os dois testes estão bem estruturados. Minha avaliação:
+**Ajustes nos testes mostrados**
 
-**Pontos positivos**
-- Nomes descrevem o comportamento esperado.
-- Usam o padrão Arrange-Act-Assert.
-- O teste de Observer usa `mock` e `verify`, o que é adequado para testar interação.
+1. **Turno lotado:** além do `assertThrows`, verifiquem se `voluntarioB` não entrou na lista de inscritos e se as vagas livres continuam `0`.
+2. **Observer:** além do `verify`, confirmem que `inicio` e `fim` realmente mudaram. Testem também que observador removido **não** é notificado e que horário inválido não dispara aviso.
 
-**Pontos de atenção**
-1. **Teste de lotação:** além de verificar a exceção, confirme que o **estado não mudou** (o voluntário B não aparece nas inscrições).
-2. **Teste do Observer:** verifica que o observador foi chamado, mas não que o horário **foi atualizado**. Considere também testar:
-   - observador removido **não** é notificado;
-   - alteração com horário inválido **não** notifica ninguém.
-3. **Casos de borda ausentes** (pelo que você descreveu): quantidade zero/negativa no estoque, inscrição duplicada, voluntário não aprovado, saldo exato (quantidade == saldo).
-4. **Cobertura de 78% não garante qualidade.** Olhe a cobertura de **ramos** (branch), especialmente nas regras de negócio, e considere mutation testing (PIT) se houver tempo.
-5. **Isolamento:** testes de domínio não devem depender de Spring nem de banco. Reserve `@DataJpaTest` e `@WebMvcTest` para as camadas de infraestrutura e web.
-6. **Padrões:** há testes para cada padrão? Especialmente:
-   - Strategy: uma entrada, resultados diferentes por estratégia
-   - Decorator: composição de selos
-   - Proxy: acesso permitido **e** negado
-   - Iterator: coleção vazia e ordem
+**Para melhorar a qualidade além dos 78%**
 
-**Usuário:** Vou adicionar esses casos e subir a cobertura de ramos.
+* Olhem a **cobertura de ramos (*branch coverage*)** no JaCoCo, não apenas linhas.
+* Garantam cenários de teste para:
+* **Proxy:** acesso permitido (`ADMIN`) e acesso negado (voluntário comum).
+* **Strategy:** mesma lista de entregas gerando ordens diferentes conforme a estratégia.
+* **Decorator:** composição de múltiplos selos acumulando descrições/pontos.
+* **Estoque:** saída com `0`, valor negativo e quantidade exata igual ao saldo.
+
+
+* Mantenham os testes de domínio 100% puros em JUnit/Mockito, sem subir o Spring.
+
+**Usuário:** Fechado, vou incluir esses casos de borda pra subir a cobertura de ramos.
 
 ---
 
 ## Etapa 8 — Notificações, relatórios e feedback
 
-**Usuário:** Também concluí as funcionalidades de menor complexidade: notificações de mudança de campanha, relatórios de doações/estoque/horas voluntárias e avaliação após a ação. Os relatórios passam pelo Proxy agora, com verificação de perfil `ADMIN`.
+**Usuário:** Terminamos as funcionalidades menores também: notificações de mudança de campanha, relatórios gerenciais passando pelo Proxy (`ADMIN`) e avaliação/feedback depois da ação. Tem alguma regra que a gente pode ter esquecido?
 
-**Assistente:** Ótimo. Pontos a verificar:
+**Assistente:** Vale conferir cinco detalhes nessas regras:
 
-- **Relatório de horas voluntárias:** conta apenas turnos em que o voluntário **compareceu**, ou todos os inscritos? A regra deve estar no glossário e em um cenário BDD.
-- **Relatório de estoque:** deriva do histórico de movimentações ou de um campo? Confirme consistência (veja Etapa 5).
-- **Notificação:** o que acontece se o envio falhar? Há registro da notificação (lida/não lida)?
-- **Feedback:** só é possível avaliar uma ação em que o voluntário participou? Uma avaliação por participação?
-- **Proxy:** teste o acesso negado para voluntário comum e coordenador.
+1. **Horas voluntárias no relatório:** conta apenas turnos com **presença confirmada** ou qualquer inscrição? Isso precisa bater entre o glossário, o código e o BDD.
+2. **Consistência do estoque:** o relatório lê o saldo atual ou soma as movimentações? Garantam que os dois valores sempre batam.
+3. **Notificações:** se o envio falhar para um voluntário, interrompe os demais? Há controle de leitura (`LIDA` / `NAO_LIDA`)?
+4. **Feedback:** bloqueia avaliação de quem não participou da campanha ou de quem tenta avaliar duas vezes?
+5. **Proxy:** testem acesso negado tanto para voluntário comum quanto para coordenador sem permissão de administrador.
+
+**Usuário:** Bem lembrado da presença confirmada nas horas e de bloquear avaliação repetida. Já ajustamos isso no código.
 
 ---
 
-## Etapa 9 — Frontend e integração
+## Etapa 9 — Frontend Angular e integração
 
-**Usuário:** Fiz o frontend em Angular com as telas de campanhas, turnos e estoque, consumindo a API REST. como valido isso baseado no arquivo de entregas que mandei?
+**Usuário:** Com a API REST pronta, vamos fazer o front em Angular (telas de campanhas, turnos e estoque). Pode criar a base dessas telas consumindo nossos endpoints? *Anexou arquivo de rotas/endpoints da API*
 
-**Assistente:** Para validar a integração, confira:
+**Assistente:** Com base nos endpoints enviados, estruturei os serviços (`HttpClient`) e os componentes de listagem/formulário para campanhas, turnos e movimentações de estoque. Para validar a integração entre o Angular e o Spring Boot, confiram:
 
-1. **Contrato da API:** os DTOs não expõem entidades JPA diretamente? Evita vazamento de dados e problemas de serialização (referências circulares).
-2. **Erros:** as exceções de domínio viram respostas HTTP adequadas (400, 404, 409, 403) via `@ControllerAdvice`? O Angular exibe mensagens úteis?
-3. **Validação:** validação de entrada no backend (Bean Validation) além do frontend.
-4. **Segurança:** o frontend esconde o menu de relatórios para não administradores, mas o **backend** também bloqueia? (Proxy + autorização.)
-5. **Estados da interface:** carregando, vazio, erro e sucesso.
-6. **Concorrência na tela:** inscrição em turno que lotou segundos antes. A interface lida com o erro?
+1. **Contrato via DTOs:** os endpoints retornam DTOs específicos em vez de expor entidades `@Entity` diretamente (evita vazamento de dados e loop de serialização JSON).
+2. **Erros HTTP (`@ControllerAdvice`):** exceções de domínio viram status adequados (`400`, `403`, `404`, `409`) e o Angular exibe a mensagem amigável na tela.
+3. **Validação dupla:** além dos formulários reativos no Angular, o backend valida entradas com Bean Validation (`@NotNull`, `@Positive`).
+4. **Segurança real:** esconder o menu de relatórios no Angular para não administradores é boa UX, mas o backend também deve bloquear via Proxy/autorização.
+5. **Estados de tela:** carregamento (*loading*), lista vazia e erro de requisição tratados nos componentes.
+6. **Concorrência:** se dois usuários tentarem pegar a última vaga ao mesmo tempo, o segundo recebe o aviso de turno lotado e a contagem atualiza.
+
+**Usuário:** Subimos as telas e testamos os fluxos aqui. Testei bater direto no endpoint de relatório sem ser admin e deu 403 certinho.
 
 ---
 
 ## Etapa 10 — Revisão final antes da entrega
 
-**Usuário:** Terminei tudo. Pode fazer uma verificação geral antes de entregar?
+**Usuário:** Comparei nossas pastas com o projeto de exemplo que o professor mandou e ajustei a estrutura dos pacotes e da pasta `docs/`. Faz uma revisão geral e manda um checklist final antes da gente entregar?
 
-**Assistente:** Segue o checklist de validação final. Marque o que você confirmou.
+**Assistente:** A organização está alinhada tanto ao monolito modular quanto à estrutura de referência do professor. Segue o checklist final para revisarem antes do envio:
 
-### Requisitos do trabalho
-- [ ] Sistema web com banco relacional (usuários, campanhas, itens, doações, estoque, turnos, inscrições, entregas)
-- [ ] Funcionalidades completas (criar, editar, excluir/encerrar), não só consultas
-- [ ] Linguagem ubíqua documentada e **usada no código**
-- [ ] Subdomínios DDD e mapa de contexto
-- [ ] Histórias de usuário e cenários BDD cobrindo caminhos felizes e de falha
+### Arquitetura, DDD e BDD
+
+* [ ] Linguagem ubíqua documentada em `docs/linguagem-ubiqua.md` e refletida nos nomes de classes (`Necessidade`, `ItemEstoque`, `Beneficiario`, estados da `Campanha`)
+* [ ] Quatro subdomínios (`campanha`, `voluntariado`, `estoque`, `distribuicao`) separados e mapa de contexto em `docs/`
+* [ ] Histórias de usuário e arquivos `.feature` cobrindo caminhos felizes e exceções
 
 ### Padrões de projeto
-- [ ] **Strategy:** prioridade de entrega, escolhida sem `if/else` espalhado
-- [ ] **Observer:** inscrição/remoção de observadores; aviso em mudança de turno
-- [ ] **Decorator:** selos combináveis
-- [ ] **Iterator:** percorre entregas/itens sem expor a coleção
-- [ ] **Proxy:** realmente bloqueia acesso não autorizado
 
-### Qualidade
-- [ ] Regras de negócio nas entidades, não nos controllers
-- [ ] Testes unitários passando (`mvn test`) e independentes de ordem
-- [ ] Cobertura de ramos nas regras críticas
-- [ ] Sem segredos ou senhas no repositório
-- [ ] README com instruções para rodar backend e frontend
+* [ ] **Strategy:** prioridade de entrega sem `if/else` espalhado
+* [ ] **Observer:** aviso em mudança de turno sem acoplamento indevido com JPA
+* [ ] **Decorator:** selos encadeáveis e acumulativos
+* [ ] **Iterator:** percorre entregas/itens sem expor coleção mutável
+* [ ] **Proxy:** bloqueia acesso não autorizado aos relatórios administrativos
 
-### Documentação e divisão do grupo
-- [ ] Cada integrante com funcionalidades próprias e identificáveis no histórico do Git
-- [ ] Diagrama de classes ou de contexto na pasta `docs/`
-- [ ] Decisões de projeto registradas (por que cada padrão foi usado onde foi)
+### Qualidade, testes e integração
 
-**Usuário:** Vou percorrer o checklist item por item. Se algo ficar em dúvida, volto aqui com o trecho de código.
+* [ ] Regras de negócio nas entidades, sem lógica nos controllers
+* [ ] Endpoints usando DTOs e `@ControllerAdvice`
+* [ ] Suíte completa (`mvn test` com JUnit 5 e Mockito) passando
+* [ ] Cobertura de ramos verificada no JaCoCo nas regras críticas
+* [ ] Frontend Angular integrado às APIs de campanhas, turnos e estoque
 
-**Assistente:** Perfeito. Quando precisar, envie o código (ou os testes) de qualquer item e eu faço a verificação. Boa entrega!
+### Documentação e grupo
+
+* [ ] `README.md` com instruções claras para rodar banco, backend e frontend
+* [ ] Diagramas de domínio/contexto atualizados em `docs/`
+* [ ] Histórico do Git mostrando a divisão do grupo e declaração de uso de IA documentada
+
+**Usuário:** Valeu! Vamos conferir tudo no checklist.
 
 ---
 
-*Fim da conversa.*
+## Etapa 11 — Testes BDD completos com Cucumber
+
+**Usuário:** Agora adicione testes em Cucumber para todas as regras de negócio, siga os exemplos dos testes que já fizemos.
+
+**Assistente:** Criei os arquivos `.feature` e os respectivos *Step Definitions* em Java cobrindo todas as regras de negócio do domínio, mantendo o mesmo padrão estrutural dos testes unitários já implementados:
+
+* **Campanhas (`campanha.feature`):** criação em rascunho, edição, publicação exigindo ao menos uma necessidade e data de término válida, e encerramento.
+* **Voluntariado e Turnos (`inscricao_turno.feature`):** inscrição em turno disponível, bloqueio em turno lotado, bloqueio para voluntário não aprovado, tentativa de inscrição duplicada, choque de horário, campanha encerrada e cancelamento devolvendo vaga.
+* **Estoque e Distribuição (`estoque_distribuicao.feature`):** entrada de doações, bloqueio de saída com quantidade zero, negativa ou maior que o saldo, ordenação de entregas por prioridade (`Strategy`) e percurso sem expor coleção (`Iterator`).
+* **Relatórios, Notificações e Feedback (`relatorios_notificacoes.feature`):** bloqueio de relatórios via `Proxy` para usuários sem perfil `ADMIN`, envio de notificações (`Observer`) ao alterar turno, composição de selos (`Decorator`) e bloqueio de avaliação duplicada ou sem presença confirmada.
+
+**Usuário:** Rodei o `mvn test` aqui e todos os cenários do Cucumber passaram junto com os testes unitários.
+
+---
+
+## Etapa 12 — Ajustes de agregados e pacotes de serviço (feedback do professor)
+
+**Usuário:** O professor pediu ajustes nos agregados dos domínios, disse também que as ações do serviço devem estar em pacotes junto com a classe do mesmo. Aqui vai um exemplo, atualize o projeto para seguir o mesmo nesses aspectos. *Anexou código de exemplo do professor*
+
+**Assistente:** Analisei o exemplo do professor e apliquei as duas refatorações estruturais no projeto:
+
+1. **Fronteiras dos agregados de domínio:**
+* Separei `Campanha` (com suas `Necessidade`s) e `Turno` (com suas `Inscricao`s) como raízes de agregado independentes, substituindo referências diretas entre entidades de agregados distintos por identificadores (`campanhaId`, `voluntarioId`, `itemEstoqueId`).
+* Garanti que cada raiz de agregado concentre suas próprias invariantes e transações, eliminando efeitos colaterais de persistência em cascata entre subdomínios.
+
+
+2. **Coesão de pacotes na camada de serviço:**
+* Reorganizei a camada `application` para que cada classe de serviço fique no mesmo pacote funcional junto com suas respectivas ações/comandos e objetos de entrada/saída, em vez de separar por tipos técnicos:
+
+
+
+```
+campanha/application/
+├── criacao/
+│   ├── CriarCampanhaService.java
+│   └── CriarCampanhaCommand.java
+├── publicacao/
+│   ├── PublicarCampanhaService.java
+│   └── PublicarCampanhaCommand.java
+└── encerramento/
+    ├── EncerrarCampanhaService.java
+    └── EncerrarCampanhaCommand.java
+
+```
+
+Atualizei também os imports nos controllers REST, nos steps do Cucumber e nos testes unitários do JUnit 5 para refletir a nova organização sem alterar as regras de negócio.
